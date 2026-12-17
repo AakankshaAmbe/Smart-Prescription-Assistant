@@ -1,12 +1,11 @@
 .env
+.env.txt
 node_modules/
 venv/
 __pycache__/
+*.pyc
 *.log
-*.pkl
 uploads/
 .DS_Store
-backend/models/
-backend/python/models/
-uploads/
-
+MediMate/backend/models/corrector_model.pkl
+MediMate/backend/python/models/corrector_model.pkl

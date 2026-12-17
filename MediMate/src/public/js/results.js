@@ -1,7 +1,4 @@
-// ============ RESULTS.JS - COMPLETE FIXED VERSION FOR RENDER ============
-
-// Global API base URL
-const API_BASE_URL = window.location.origin;
+// ============ RESULTS.JS - COMPLETE FIXED VERSION ============
 
 // ============ 1. LANGUAGE SELECTOR ============
 function getSelectedLanguage() {
@@ -10,7 +7,7 @@ function getSelectedLanguage() {
     return localStorage.getItem('preferredLanguage') || 'english';
 }
 
-// ============ 2. AUTO-SAVE FUNCTION (FIXED) ============
+// ============ 2. AUTO-SAVE FUNCTION ============
 async function autoSaveToHistory(data) {
     try {
         const userId = localStorage.getItem('userId');
@@ -27,7 +24,7 @@ async function autoSaveToHistory(data) {
             file_type: 'image/jpeg'
         };
 
-        const response = await fetch(`${API_BASE_URL}/api/history`, {
+        const response = await fetch('http://localhost:3000/api/prescriptions', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(prescriptionData)
@@ -44,7 +41,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const raw =
     localStorage.getItem("medResults") ||
     sessionStorage.getItem("extractedData") ||
-    sessionStorage.getItem("previewData");
+    sessionStorage.getItem("previewData"); // ✅ ADD THIS
     const data = raw ? JSON.parse(raw) : null;
     const container = document.getElementById("results");
     const loading = document.getElementById("loading");
@@ -55,6 +52,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         container.innerHTML = `<div class="alert alert-danger">No data found. Please upload a prescription first.</div>`;
         return;
     }
+
 
     if (data.medicines && data.medicines.length > 0) {
         await autoSaveToHistory(data);
@@ -111,6 +109,8 @@ document.addEventListener("DOMContentLoaded", async () => {
                           m.source === "OPENFDA" ? "bg-info text-dark" :
                           m.source === "RXNORM" ? "bg-warning text-dark" : "bg-secondary";
 
+        const safeInstruction = instruction.replace(/'/g, "\\'");
+
         card.innerHTML = `
             <h4>💊 ${name}</h4>
             <hr>
@@ -119,8 +119,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             <p><strong>📅 Duration:</strong> ${duration}</p>
             <p><strong>📌 Instructions:</strong> ${instruction}</p>
             <hr>
-            <p><strong>📖 Uses:</strong> ${uses}</p>
-            <p><strong>⚠️ Side Effects:</strong> ${sideEffects}</p>
+            <p><strong>📖 Uses:</strong> ${m.uses?.replace(/💊 Uses:|📖 Uses:/g, "").trim() || "Not available"}</p>
+
+            <p><strong>⚠️ Side Effects:</strong> ${m.side_effects?.replace(/⚠️ Side Effects:/g, "").trim() || "Not available"}</p>
             <p><strong>📊 Confidence:</strong> ${confidence}%</p>
             <span class="badge ${badgeClass}">${m.source || "AI Extracted"}</span>
             <hr>
@@ -132,14 +133,31 @@ document.addEventListener("DOMContentLoaded", async () => {
                 <button class="btn btn-warning action-btn" onclick='openReminderFromResult(${JSON.stringify(m).replace(/'/g, "&#39;")})'>
                     ⏰ Reminder
                 </button>
+               
             </div>
         `;
 
         container.appendChild(card);
     });
+    // ============ DISCLAIMER AT BOTTOM ============
+container.innerHTML += `
+    <div class="disclaimer-box">
+        <h5>⚠️ Important Medical Disclaimer</h5>
+        <p>
+            This analysis is generated using AI and may not be 100% accurate. 
+            Extracted medicine names, dosages, and instructions are based on automated interpretation of prescriptions.
+        </p>
+        <p>
+            <strong>Do NOT rely solely on this information.</strong> Always consult a qualified doctor or pharmacist before taking any medication.
+        </p>
+        <p>
+            MediMate is designed to assist and support users, but it does not replace professional medical advice, diagnosis, or treatment.
+        </p>
+    </div>
+`;
 });
 
-// ============ 4. VOICE - ALL MEDICINES (FIXED) ============
+// ============ 4. VOICE - ALL MEDICINES ============
 async function generateVoiceInstructions() {
     const data = window.currentPrescriptionData;
     const language = getSelectedLanguage();
@@ -168,7 +186,7 @@ async function generateVoiceInstructions() {
     showToastMessage(loadingMsg[language] || loadingMsg.english, "info");
 
     try {
-        const response = await fetch(`${API_BASE_URL}/api/voice?lang=${language}`, {
+        const response = await fetch(`http://localhost:8000/api/voice?lang=${language}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -226,7 +244,7 @@ function speakMedicine(medicineName, instruction) {
     showToastMessage(`Speaking: ${medicineName}`, "success");
 }
 
-// ============ 6. DOWNLOAD CARD (FIXED) ============
+// ============ 6. DOWNLOAD CARD ============
 async function downloadPrescriptionCard() {
     const data = window.currentPrescriptionData;
     const language = getSelectedLanguage();
@@ -248,8 +266,7 @@ async function downloadPrescriptionCard() {
 
     try {
         const userId = localStorage.getItem('userId');
-        
-        const response = await fetch(`${API_BASE_URL}/api/card?lang=${language}`, {
+        const response = await fetch(`http://localhost:8000/api/card?lang=${language}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -338,7 +355,6 @@ function syncWithGoogleTranslate(select) {
     }
 }
 window.addEventListener("load", populateLanguages);
-
 let selectedMedicine = null;
 
 // OPEN MODAL
@@ -347,6 +363,7 @@ function openReminderFromResult(med) {
 
     document.getElementById("resultReminderModal").style.display = "flex";
 
+    // prefill
     document.getElementById("r_medicineName").value = med.name || "";
     document.getElementById("r_duration").value = med.duration || 5;
 }
@@ -370,6 +387,7 @@ function updateResultTimes() {
     }
 
     custom.style.display = "none";
+
     generateResultTimes(parseInt(freq));
 }
 
@@ -391,6 +409,7 @@ function generateResultTimes(count) {
 
 // SAVE
 async function saveResultReminder() {
+
     const medicine = document.getElementById("r_medicineName").value;
     const duration = document.getElementById("r_duration").value;
     const language = document.getElementById("r_language").value;
@@ -415,7 +434,7 @@ async function saveResultReminder() {
 
     const days = generateDays(duration);
 
-    await fetch(`${API_BASE_URL}/add-reminder`, {
+    await fetch('/add-reminder', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -431,10 +450,11 @@ async function saveResultReminder() {
     });
 
     alert("✅ Reminder Added");
+
     closeResultModal();
 }
 
-// Generate days for reminder
+// reuse from reminders.js
 function generateDays(duration) {
     const daysList = [];
     const today = new Date();
@@ -442,12 +462,13 @@ function generateDays(duration) {
     for (let i = 0; i < duration; i++) {
         let d = new Date();
         d.setDate(today.getDate() + i);
+
         const dayName = d.toLocaleDateString('en-US', { weekday: 'short' });
         daysList.push(dayName);
     }
+
     return daysList;
 }
-
 // ============ 10. BACKGROUND PARTICLES ============
 const canvas = document.getElementById("bgCanvas");
 if (canvas) {

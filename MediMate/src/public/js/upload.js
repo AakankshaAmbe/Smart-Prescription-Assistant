@@ -46,6 +46,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     uploadBtn.onclick = async () => {
+
         if (fileInput.files.length === 0) {
             nameDisplay.innerHTML = "Please select a file first!";
             nameDisplay.style.color = "red";
@@ -62,55 +63,50 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (userId) {
             formData.append("user_id", userId);
+        }  // ✅ ADD THIS LINE ONLY
+        try {
+
+            let endpoint = "";
+
+            // ✅ decide route based on file type
+            if (file.type === "application/pdf") {
+                endpoint = "http://localhost:8000/prescription/upload-pdf";
+            } else {
+                endpoint = "http://localhost:8000/prescription/upload-image";
+            }
+
+          const res = await fetch(endpoint, {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await res.json();
+
+        console.log("🔥 BACKEND RESPONSE:", data);
+
+        // 🚨 HANDLE STATUS FIRST
+        if (data.status === "low_confidence") {
+            nameDisplay.innerHTML = "⚠ Image unclear. Try again.";
+            uploadBtn.disabled = false;
+            return;
         }
 
-        try {
-            // Get the current domain (works on localhost and Render)
-            const API_BASE_URL = window.location.origin;
-            
-            let endpoint = "";
-            
-            // Decide route based on file type
-            if (file.type === "application/pdf") {
-                endpoint = `${API_BASE_URL}/prescription/upload-pdf`;
-            } else {
-                endpoint = `${API_BASE_URL}/prescription/upload-image`;
-            }
+        // ❌ If API failed
+        if (!res.ok) {
+            nameDisplay.innerHTML = "❌ Server error";
+            uploadBtn.disabled = false;
+            return;
+        }
 
-            console.log("📤 Uploading to:", endpoint);
+        // ✅ SAVE ONLY VALID DATA
+        localStorage.setItem("medResults", JSON.stringify(data));
 
-            const res = await fetch(endpoint, {
-                method: "POST",
-                body: formData
-            });
-
-            const data = await res.json();
-
-            console.log("🔥 BACKEND RESPONSE:", data);
-
-            // Handle low confidence case
-            if (data.status === "low_confidence") {
-                nameDisplay.innerHTML = "⚠ Image unclear. Try again.";
-                uploadBtn.disabled = false;
-                return;
-            }
-
-            // If API failed
-            if (!res.ok) {
-                nameDisplay.innerHTML = "❌ Server error";
-                uploadBtn.disabled = false;
-                return;
-            }
-
-            // Save valid data
-            localStorage.setItem("medResults", JSON.stringify(data));
-
-            // Redirect to results page
-            window.location.href = "/results.html";
+        // ✅ REDIRECT
+        window.location.href = "/results.html";
 
         } catch (err) {
-            console.error("Upload error:", err);
-            nameDisplay.innerHTML = "❌ Error analyzing prescription. Please try again.";
+            console.error(err);
+            nameDisplay.innerHTML = "❌ Error analyzing prescription";
         }
 
         uploadBtn.disabled = false;

@@ -37,11 +37,6 @@ document.addEventListener('DOMContentLoaded', () => {
 let editingId = null;
 let currentReminders = [];
 
-// ✅ Get API base URL (works on localhost and Render)
-function getApiBaseUrl() {
-    return window.location.origin;
-}
-
 // ================= MODAL =================
 function openAdd() {
     document.getElementById("reminderModal").style.display = "flex";
@@ -92,10 +87,9 @@ function generateTimeInputs(count) {
     }
 }
 
-// ================= SAVE (FIXED) =================
+// ================= SAVE =================
 async function saveReminder() {
-    const API_BASE_URL = getApiBaseUrl();
-    
+
     const medicineInput = document.getElementById("medicineName").value;
     const duration = document.getElementById("duration").value;
     const language = document.getElementById("language").value;
@@ -121,7 +115,7 @@ async function saveReminder() {
 
     if (editingId) {
         // UPDATE
-        await fetch(`${API_BASE_URL}/update-reminder/${editingId}`, {
+        await fetch(`/update-reminder/${editingId}`, {
             method: "PUT",
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -139,7 +133,7 @@ async function saveReminder() {
 
     } else {
         // CREATE
-        await fetch(`${API_BASE_URL}/add-reminder`, {
+        await fetch('/add-reminder', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -184,33 +178,33 @@ function formatDate(dateStr) {
     return d.toISOString().split("T")[0];
 }
 
-// ================= RENDER (FIXED) =================
+// ================= RENDER =================
 async function renderReminders() {
-    const API_BASE_URL = getApiBaseUrl();
+
     const list = document.getElementById("reminderList");
     list.innerHTML = "";
 
     const userId = localStorage.getItem("userId");
     if (!userId) return;
 
-    try {
-        const res = await fetch(`${API_BASE_URL}/reminders?user_id=${userId}`);
-        const data = await res.json();
+    const res = await fetch(`/reminders?user_id=${userId}`);
+    const data = await res.json();
 
-        currentReminders = data;
+    currentReminders = data;
 
-        data.forEach((r) => {
-            const times = Array.isArray(r.times) ? r.times : [];
-            const days = Array.isArray(r.days) ? r.days : [];
+    data.forEach((r) => {
 
-            const timeHTML = times.map(t => `<div>${formatTime(t)}</div>`).join("");
-            const daysHTML = days.map(d => `<span class="day-pill">${d}</span>`).join("");
+        const times = Array.isArray(r.times) ? r.times : [];
+        const days = Array.isArray(r.days) ? r.days : [];
 
-            const medicinesHTML = r.medicines.map(med => `
-                <div class="med-name">${med}</div>
-            `).join("");
+        const timeHTML = times.map(t => `<div>${formatTime(t)}</div>`).join("");
+        const daysHTML = days.map(d => `<span class="day-pill">${d}</span>`).join("");
 
-            const card = `
+        const medicinesHTML = r.medicines.map(med => `
+            <div class="med-name">${med}</div>
+        `).join("");
+
+        const card = `
 <div class="reminder-card">
 
     <div class="card-head">
@@ -264,18 +258,15 @@ async function renderReminders() {
     </div>
 
 </div>
-            `;
+        `;
 
-            list.innerHTML += card;
-        });
-    } catch (error) {
-        console.error("Error loading reminders:", error);
-        list.innerHTML = `<div class="alert alert-danger">Error loading reminders</div>`;
-    }
+        list.innerHTML += card;
+    });
 }
 
 // ================= EDIT =================
 function editReminder(id) {
+
     const r = currentReminders.find(x => x.id === id);
     if (!r) return;
 
@@ -298,13 +289,11 @@ function editReminder(id) {
     openAdd();
 }
 
-// ================= DELETE (FIXED) =================
+// ================= DELETE =================
 async function deleteReminder(id) {
     if (!confirm("Delete reminder?")) return;
 
-    const API_BASE_URL = getApiBaseUrl();
-
-    await fetch(`${API_BASE_URL}/delete-reminder/${id}`, {
+    await fetch(`/delete-reminder/${id}`, {
         method: "DELETE"
     });
 
@@ -338,3 +327,5 @@ function getStatusBadge(status) {
     }
     return `<span style="color:orange; font-weight:600;">⏳ Pending</span>`;
 }
+
+// ================= AUTO REFRESH =================
