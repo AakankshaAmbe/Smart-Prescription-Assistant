@@ -1,0 +1,12 @@
+.env
+.env.txt
+node_modules/
+venv/
+__pycache__/
+*.pyc
+*.log
+uploads/
+.DS_Store
+
+backend/models/corrector_model.pkl
+backend/python/models/corrector_model.pkl
